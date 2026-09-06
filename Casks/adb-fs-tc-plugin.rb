@@ -20,121 +20,166 @@ cask "adb-fs-tc-plugin" do
   artifact "LICENCE",
            target: "#{HOMEBREW_PREFIX}/share/adb-fs-tc-plugin/LICENCE"
 
-  # Registers the plugin in Double Commander's config. Runs unsandboxed on
-  # every install/upgrade; re-runnable with `brew reinstall --cask`.
-  # DC saves its config on quit, so when it is running it is asked to quit
-  # (gracefully, via AppleScript - equivalent to Cmd+Q) before the edit and
-  # relaunched afterwards. If it will not quit (unsaved editor prompt, denied
-  # automation permission), the edit is skipped with instructions.
-  postflight do
-    require "fileutils"
-    dc_running = proc { system("/usr/bin/pgrep", "-q", "-x", "doublecmd") }
-    config = File.join(Dir.home, "Library/Preferences/doublecmd/doublecmd.xml")
-    wfx = "#{HOMEBREW_PREFIX}/share/adb-fs-tc-plugin/adb-fs-tc-plugin.wfx"
+  # Registers the plugin in Double Commander's config on every install/upgrade;
+  # re-runnable with `brew reinstall --cask`. Homebrew runs these steps in its
+  # cask sandbox: the home directory is unreadable except for the paths
+  # declared writable below, $HOME points at a scratch directory (so the
+  # script looks the real home up in the passwd database), and Apple Events
+  # are blocked, so DC cannot be asked to quit via AppleScript.
+  # DC saves its config on quit, so when it is running it is closed first and
+  # relaunched afterwards. The close is a SIGTERM, which DC handles like
+  # closing its main window (uOSForms.pas installs a SIGTERM handler that
+  # calls frmMain.Close): unsaved editors or running file operations keep it
+  # open, in which case the edit is skipped with instructions.
+  postflight_steps do
     # Homebrew quarantines cask artifacts by default, and the plugin is only
     # ad-hoc signed - Gatekeeper would block Double Commander's dlopen of a
     # quarantined .wfx ("blocked to protect your Mac"). It is our own
     # artifact: strip the attribute. -d fails harmlessly when it is already
     # absent (e.g. installs with --no-quarantine).
-    system("/usr/bin/xattr", "-d", "com.apple.quarantine", wfx,
-           err: File::NULL)
-    # matches this cask's older names too, so upgrades repoint cleanly
-    any_wfx = %r{<Path>[^<]*(?:adbfsplugin|adb-fs-tc-plugin)\.wfx</Path>}
-    if !File.exist?(config)
-      puts "Double Commander has no config yet. Start it once, quit it, then run:"
-      puts "  brew reinstall --cask adb-fs-tc-plugin"
-    elsif File.read(config).include?(wfx)
-      puts "Plugin already registered in Double Commander."
-    else
-      was_running = dc_running.call
-      if was_running
-        puts "Quitting Double Commander to update its plugin registration..."
-        system("/usr/bin/osascript", "-e", 'tell application id "com.company.doublecmd" to quit')
-        30.times do
-          break unless dc_running.call
-          sleep 0.5
-        end
-      end
-      if dc_running.call
-        puts "Double Commander did not quit - registration was skipped."
-        puts "Quit it, then run: brew reinstall --cask adb-fs-tc-plugin"
-      else
-        content = File.read(config)
-        entry = "<WfxPlugin Enabled=\"True\">\n" \
-                "        <Name>Android</Name>\n" \
-                "        <Path>#{wfx}</Path>\n" \
-                "      </WfxPlugin>"
-        updated =
-          if content =~ any_wfx
-            # an older registration exists - repoint it at this install
-            content.sub(any_wfx, "<Path>#{wfx}</Path>")
-          elsif content.include?("</WfxPlugins>")
-            content.sub("</WfxPlugins>", "  #{entry}\n    </WfxPlugins>")
-          elsif content.include?("<WfxPlugins/>")
-            content.sub("<WfxPlugins/>", "<WfxPlugins>\n      #{entry}\n    </WfxPlugins>")
-          end
-        if updated.nil? || updated == content
-          puts "Could not update #{config} - register the plugin manually (see caveats)."
-        else
-          FileUtils.cp(config, "#{config}.bak")
-          File.write(config, updated)
-          puts "Registered the plugin in Double Commander (backup: doublecmd.xml.bak)."
-        end
-        if was_running
-          system("/usr/bin/open", "-b", "com.company.doublecmd")
-          puts "Double Commander restarted."
-        else
-          puts "Start Double Commander and enter the Android entry in the drive list."
-        end
-      end
-    end
+    run "/usr/bin/xattr",
+        args:         ["-d", "com.apple.quarantine",
+                       "{{HOMEBREW_PREFIX}}/share/adb-fs-tc-plugin/adb-fs-tc-plugin.wfx"],
+        must_succeed: false,
+        print_stderr: false
+    run "/bin/sh",
+        writable_paths: ["Library/Preferences/doublecmd"],
+        writable_base:  :home,
+        print_stdout:   true,
+        args:           ["-c", <<~'SH', "adb-fs-tc-plugin",
+          wfx=$1
+          eval "home=~$(id -un)"
+          config="$home/Library/Preferences/doublecmd/doublecmd.xml"
+          if [ ! -f "$config" ]; then
+            echo "Double Commander has no config yet. Start it once, quit it, then run:"
+            echo "  brew reinstall --cask adb-fs-tc-plugin"
+            exit 0
+          fi
+          if grep -qF "<Path>$wfx</Path>" "$config"; then
+            echo "Plugin already registered in Double Commander."
+            exit 0
+          fi
+          was_running=false
+          if /usr/bin/pgrep -qx doublecmd; then
+            was_running=true
+            echo "Closing Double Commander to update its plugin registration..."
+            /usr/bin/pkill -x doublecmd
+            i=0
+            while [ $i -lt 30 ] && /usr/bin/pgrep -qx doublecmd; do
+              sleep 0.5
+              i=$((i + 1))
+            done
+          fi
+          if /usr/bin/pgrep -qx doublecmd; then
+            echo "Double Commander did not close - registration was skipped."
+            echo "Quit it, then run: brew reinstall --cask adb-fs-tc-plugin"
+            exit 0
+          fi
+          cp "$config" "$config.bak"
+          # An older registration (this cask's previous names included) is
+          # repointed in place, keeping its name and enabled state; otherwise
+          # a new entry goes into <WfxPlugins>, expanding an empty element.
+          if awk -v wfx="$wfx" '
+            function entry() {
+              print "      <WfxPlugin Enabled=\"True\">"
+              print "        <Name>Android</Name>"
+              print "        <Path>" wfx "</Path>"
+              print "      </WfxPlugin>"
+            }
+            /<Path>[^<]*(adbfsplugin|adb-fs-tc-plugin)\.wfx<\/Path>/ && !done {
+              sub(/<Path>[^<]*<\/Path>/, "<Path>" wfx "</Path>")
+              done = 1
+            }
+            /<WfxPlugins\/>/ && !done {
+              print "    <WfxPlugins>"
+              entry()
+              print "    </WfxPlugins>"
+              done = 1
+              next
+            }
+            /<\/WfxPlugins>/ && !done {
+              entry()
+              done = 1
+            }
+            { print }
+            END { exit !done }
+          ' "$config.bak" > "$config.tmp"; then
+            mv "$config.tmp" "$config"
+            echo "Registered the plugin in Double Commander (backup: doublecmd.xml.bak)."
+          else
+            rm -f "$config.tmp"
+            echo "Could not update $config - register the plugin manually (see caveats)."
+          fi
+          if $was_running; then
+            /usr/bin/open -b com.company.doublecmd
+            echo "Double Commander restarted."
+          else
+            echo "Start Double Commander and enter the Android entry in the drive list."
+          fi
+        SH
+                         "{{HOMEBREW_PREFIX}}/share/adb-fs-tc-plugin/adb-fs-tc-plugin.wfx"]
   end
 
-  # Deregisters the plugin from Double Commander's config on uninstall,
-  # with the same quit-edit-relaunch dance as postflight.
-  uninstall_postflight do
-    require "fileutils"
-    dc_running = proc { system("/usr/bin/pgrep", "-q", "-x", "doublecmd") }
-    config = File.join(Dir.home, "Library/Preferences/doublecmd/doublecmd.xml")
-    wfx = "#{HOMEBREW_PREFIX}/share/adb-fs-tc-plugin/adb-fs-tc-plugin.wfx"
-    if File.exist?(config) && File.read(config).include?(wfx)
-      was_running = dc_running.call
-      if was_running
-        puts "Quitting Double Commander to remove its plugin registration..."
-        system("/usr/bin/osascript", "-e", 'tell application id "com.company.doublecmd" to quit')
-        30.times do
-          break unless dc_running.call
-          sleep 0.5
-        end
-      end
-      if dc_running.call
-        puts "Double Commander did not quit - its plugin registration was left in place."
-        puts "Remove it via Configuration -> Options... -> Plugins -> File System Plugins (WFX)."
-      else
-        content = File.read(config)
-        updated = content.sub(
-          %r{\s*<WfxPlugin[^>]*>\s*<Name>[^<]*</Name>\s*<Path>#{Regexp.escape(wfx)}</Path>\s*</WfxPlugin>},
-          "",
-        )
-        if updated != content
-          FileUtils.cp(config, "#{config}.bak")
-          File.write(config, updated)
-          puts "Removed the plugin registration from Double Commander (backup: doublecmd.xml.bak)."
-        end
-        if was_running
-          system("/usr/bin/open", "-b", "com.company.doublecmd")
-          puts "Double Commander restarted."
-        end
-      end
-    end
+  # Deregisters the plugin from Double Commander's config on uninstall, with
+  # the same close-edit-relaunch dance as the postflight.
+  uninstall_postflight_steps do
+    run "/bin/sh",
+        writable_paths: ["Library/Preferences/doublecmd"],
+        writable_base:  :home,
+        print_stdout:   true,
+        args:           ["-c", <<~'SH', "adb-fs-tc-plugin",
+          wfx=$1
+          eval "home=~$(id -un)"
+          config="$home/Library/Preferences/doublecmd/doublecmd.xml"
+          if [ ! -f "$config" ] || ! grep -qF "<Path>$wfx</Path>" "$config"; then
+            exit 0
+          fi
+          was_running=false
+          if /usr/bin/pgrep -qx doublecmd; then
+            was_running=true
+            echo "Closing Double Commander to remove its plugin registration..."
+            /usr/bin/pkill -x doublecmd
+            i=0
+            while [ $i -lt 30 ] && /usr/bin/pgrep -qx doublecmd; do
+              sleep 0.5
+              i=$((i + 1))
+            done
+          fi
+          if /usr/bin/pgrep -qx doublecmd; then
+            echo "Double Commander did not close - its plugin registration was left in place."
+            echo "Remove it via Configuration -> Options... -> Plugins -> File System Plugins (WFX)."
+            exit 0
+          fi
+          cp "$config" "$config.bak"
+          # Drops the <WfxPlugin> element whose <Path> is this install.
+          awk -v wfx="$wfx" '
+            /<WfxPlugin[ >]/ { block = $0; in_block = 1; next }
+            in_block {
+              block = block "\n" $0
+              if ($0 ~ /<\/WfxPlugin>/) {
+                if (index(block, "<Path>" wfx "</Path>") == 0) print block
+                in_block = 0
+              }
+              next
+            }
+            { print }
+          ' "$config.bak" > "$config.tmp" && mv "$config.tmp" "$config"
+          echo "Removed the plugin registration from Double Commander (backup: doublecmd.xml.bak)."
+          if $was_running; then
+            /usr/bin/open -b com.company.doublecmd
+            echo "Double Commander restarted."
+          fi
+        SH
+                         "{{HOMEBREW_PREFIX}}/share/adb-fs-tc-plugin/adb-fs-tc-plugin.wfx"]
   end
 
   caveats <<~EOS
     The plugin registers itself in Double Commander automatically. If Double
-    Commander is running it is quit gracefully first (macOS may ask you to
-    allow controlling it - a one-time permission) and restarted afterwards;
-    then enter the Android entry in the drive list (Alt+F1 / Alt+F2).
-    If registration was skipped, run:
+    Commander is running it is closed first (as if its main window were
+    closed - unsaved editors or running operations keep it open) and
+    restarted afterwards; then enter the Android entry in the drive list
+    (Alt+F1 / Alt+F2). If registration was skipped, quit Double Commander
+    and run:
       brew reinstall --cask adb-fs-tc-plugin
     Manual alternative in Double Commander:
       Configuration -> Options... -> Plugins -> File System Plugins (WFX)
