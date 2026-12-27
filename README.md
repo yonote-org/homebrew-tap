@@ -11,6 +11,7 @@ brew tap yonote-org/tap
 | Cask | Description |
 |---|---|
 | [`adb-fs-tc-plugin`](Casks/adb-fs-tc-plugin.rb) | [ADB filesystem (WFX) plugin](https://github.com/yonote-org/adb-fs-tc-plugin) for Double Commander on macOS — registers itself in Double Commander automatically |
+| [`intuos4-companion`](Casks/intuos4-companion.rb) | [Intuos4 Companion](https://github.com/yonote-org/Intuos4Companion): OpenTabletDriver plugin for the Wacom Intuos4 Wireless (PTK-540WL) on macOS, with Bluetooth, button displays and wheel modes |
 
 ## zsh-addons
 
@@ -69,3 +70,15 @@ run `brew reinstall --cask adb-fs-tc-plugin` to retry (or remove the entry
 by hand after an uninstall: **Configuration → Options… → Plugins → File
 System Plugins (WFX)**). Only the entry pointing at this cask's own
 `adb-fs-tc-plugin.wfx` is ever touched.
+
+## intuos4-companion
+
+```sh
+brew install --cask yonote-org/tap/intuos4-companion
+```
+
+Installs the plugin for [OpenTabletDriver](https://opentabletdriver.net/) 0.6.8.1
+or later, which has to be installed separately. Restart OpenTabletDriver
+afterwards, select **Intuos4 Companion** in the **Tools** tab, tick **Enable**,
+then click **Save** and **Apply**. If you already installed the plugin in the
+Plugin Manager, uninstall that copy there first, or it will be loaded twice.
