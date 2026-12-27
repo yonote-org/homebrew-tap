@@ -18,7 +18,9 @@ cask "intuos4-companion" do
   artifact "Intuos4Companion.dll", target: "#{plugin_dir}/Intuos4Companion.dll"
   artifact "metadata.json", target: "#{plugin_dir}/metadata.json"
 
-  uninstall rmdir: plugin_dir
+  # Plugins are only loaded when OpenTabletDriver starts. Homebrew reopens it after an upgrade.
+  uninstall quit:  "net.opentabletdriver",
+            rmdir: plugin_dir
 
   zap :not_required
 
@@ -27,6 +29,9 @@ cask "intuos4-companion" do
 
     Restart OpenTabletDriver, select "Intuos4 Companion" in the Tools tab,
     tick Enable, then click Save and Apply.
+
+    When the plugin is upgraded, OpenTabletDriver is restarted if it is
+    running. Settings that are not saved are lost.
 
     If you already installed the plugin in the Plugin Manager, uninstall that
     copy there first, or it will be loaded twice.

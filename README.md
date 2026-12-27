@@ -82,3 +82,7 @@ or later, which has to be installed separately. Restart OpenTabletDriver
 afterwards, select **Intuos4 Companion** in the **Tools** tab, tick **Enable**,
 then click **Save** and **Apply**. If you already installed the plugin in the
 Plugin Manager, uninstall that copy there first, or it will be loaded twice.
+
+`brew upgrade` restarts OpenTabletDriver if it is running, to load the new
+version: save your settings first, those that are only applied are lost.
+`brew uninstall` closes it.
