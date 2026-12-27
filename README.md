@@ -62,9 +62,11 @@ Install **registers** the plugin in Double Commander's config
 `brew uninstall --cask` **deregisters** it again — both automatically, with a
 `doublecmd.xml.bak` backup written before any change. If Double Commander is
 running, it is asked to quit gracefully (macOS may show a one-time
-permission prompt for controlling it) and relaunched after the change —
-Double Commander only reads its config at startup and overwrites it on quit,
-so edits must happen while it is closed. If it refuses to quit (e.g. an
+permission prompt for controlling it) — Double Commander only reads its
+config at startup and overwrites it on quit, so edits must happen while it is
+closed. `brew upgrade` reopens it afterwards; after an install, reinstall or
+uninstall, open it again yourself (Homebrew doesn't let casks launch
+applications). If it refuses to quit (e.g. an
 unsaved editor prompt) or had never been started, the change is skipped —
 run `brew reinstall --cask adb-fs-tc-plugin` to retry (or remove the entry
 by hand after an uninstall: **Configuration → Options… → Plugins → File

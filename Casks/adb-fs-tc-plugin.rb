@@ -26,11 +26,14 @@ cask "adb-fs-tc-plugin" do
   # declared writable below, $HOME points at a scratch directory (so the
   # script looks the real home up in the passwd database), and Apple Events
   # are blocked, so DC cannot be asked to quit via AppleScript.
-  # DC saves its config on quit, so when it is running it is closed first and
-  # relaunched afterwards. The close is a SIGTERM, which DC handles like
-  # closing its main window (uOSForms.pas installs a SIGTERM handler that
-  # calls frmMain.Close): unsaved editors or running file operations keep it
-  # open, in which case the edit is skipped with instructions.
+  # DC saves its config on quit, so it has to be closed for this. During an
+  # upgrade Homebrew has already quit it by now (see `uninstall quit:` below)
+  # and reopens it afterwards. Otherwise it is closed here with a SIGTERM,
+  # which DC handles like closing its main window (uOSForms.pas installs a
+  # SIGTERM handler that calls frmMain.Close): unsaved editors or running file
+  # operations keep it open, in which case the edit is skipped with
+  # instructions. It can't be reopened from here, as the sandbox doesn't allow
+  # launching applications.
   postflight_steps do
     # Homebrew quarantines cask artifacts by default, and the plugin is only
     # ad-hoc signed - Gatekeeper would block Double Commander's dlopen of a
@@ -111,17 +114,15 @@ cask "adb-fs-tc-plugin" do
             echo "Could not update $config - register the plugin manually (see caveats)."
           fi
           if $was_running; then
-            /usr/bin/open -b com.company.doublecmd
-            echo "Double Commander restarted."
-          else
-            echo "Start Double Commander and enter the Android entry in the drive list."
+            echo "Double Commander was closed for this - open it again."
           fi
+          echo "The plugin is the Android entry in the drive list."
         SH
                          "{{HOMEBREW_PREFIX}}/share/adb-fs-tc-plugin/adb-fs-tc-plugin.wfx"]
   end
 
-  # Deregisters the plugin from Double Commander's config on uninstall, with
-  # the same close-edit-relaunch dance as the postflight.
+  # Deregisters the plugin from Double Commander's config on uninstall, closing
+  # Double Commander like the postflight if Homebrew could not quit it.
   uninstall_postflight_steps do
     run "/bin/sh",
         writable_paths: ["Library/Preferences/doublecmd"],
@@ -166,20 +167,22 @@ cask "adb-fs-tc-plugin" do
           ' "$config.bak" > "$config.tmp" && mv "$config.tmp" "$config"
           echo "Removed the plugin registration from Double Commander (backup: doublecmd.xml.bak)."
           if $was_running; then
-            /usr/bin/open -b com.company.doublecmd
-            echo "Double Commander restarted."
+            echo "Double Commander was closed for this - open it again."
           fi
         SH
                          "{{HOMEBREW_PREFIX}}/share/adb-fs-tc-plugin/adb-fs-tc-plugin.wfx"]
   end
 
+  # Homebrew reopens it after an upgrade.
+  uninstall quit: "com.company.doublecmd"
+
   caveats <<~EOS
-    The plugin registers itself in Double Commander automatically. If Double
-    Commander is running it is closed first (as if its main window were
-    closed - unsaved editors or running operations keep it open) and
-    restarted afterwards; then enter the Android entry in the drive list
-    (Alt+F1 / Alt+F2). If registration was skipped, quit Double Commander
-    and run:
+    The plugin registers itself in Double Commander automatically, as the
+    Android entry in the drive list (Alt+F1 / Alt+F2). If Double Commander is
+    running it is closed first (as if its main window were closed - unsaved
+    editors or running operations keep it open). It is reopened after an
+    upgrade; otherwise open it again yourself. If registration was skipped,
+    quit Double Commander and run:
       brew reinstall --cask adb-fs-tc-plugin
     Manual alternative in Double Commander:
       Configuration -> Options... -> Plugins -> File System Plugins (WFX)
