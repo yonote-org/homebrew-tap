@@ -1,6 +1,6 @@
 cask "intuos4-companion" do
-  version "2.1.1"
-  sha256 "39735d5c68b9012effb359015acd579a2beb11066ab7362fbfe4b54212c049ce"
+  version "2.1.2"
+  sha256 "ecd8fdc0aa77576b8957c933b882ed3d76f799bf0f9bf16af0578384020e6280"
 
   url "https://github.com/yonote-org/Intuos4Companion/releases/download/v#{version}/Intuos4Companion.zip"
   name "Intuos4 Companion"
