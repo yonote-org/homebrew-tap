@@ -12,6 +12,7 @@ brew tap yonote-org/tap
 |---|---|
 | [`adb-fs-tc-plugin`](Casks/adb-fs-tc-plugin.rb) | [ADB filesystem (WFX) plugin](https://github.com/yonote-org/adb-fs-tc-plugin) for Double Commander on macOS — registers itself in Double Commander automatically |
 | [`intuos4-companion`](Casks/intuos4-companion.rb) | [Intuos4 Companion](https://github.com/yonote-org/Intuos4Companion): OpenTabletDriver plugin for the Wacom Intuos4 Wireless (PTK-540WL) on macOS, with Bluetooth, button displays and wheel modes |
+| [`opentabletdriver-patched`](Casks/opentabletdriver-patched.rb) | [Unofficial build of OpenTabletDriver](https://github.com/nyouna/OpenTabletDriver/releases/tag/v0.6.8.1.1) 0.6.8.1 for macOS that can also use the F13 to F19 keys in bindings, needed by Intuos4 Companion to rotate the canvas in Photoshop |
 
 ## zsh-addons
 
@@ -88,3 +89,25 @@ Plugin Manager, uninstall that copy there first, or it will be loaded twice.
 `brew upgrade` restarts OpenTabletDriver if it is running, to load the new
 version: save your settings first, those that are only applied are lost.
 `brew uninstall` closes it.
+
+## opentabletdriver-patched
+
+```sh
+brew install --cask yonote-org/tap/opentabletdriver-patched
+```
+
+[OpenTabletDriver](https://opentabletdriver.net/) 0.6.8.1 with one change: the
+F13 to F19 keys can be used in bindings on macOS, where the official version ends
+at F12. The change was [proposed to OpenTabletDriver](https://github.com/OpenTabletDriver/OpenTabletDriver/pull/5416),
+and this cask will be removed once an official release contains it.
+
+It replaces the official app, so quit and uninstall that one first (with
+`brew uninstall --cask opentabletdriver` if it was installed by Homebrew, or by
+moving it to the Trash). Settings and plugins are kept.
+
+It is not notarized by Apple: after the first attempt to open it, allow it in
+**System Settings → Privacy & Security → Open Anyway**. It also needs the **Input
+Monitoring** and **System & App Protection Override** permissions there
+(*Accessibility* on macOS 26 and earlier). If OpenTabletDriver is already listed,
+remove it first. The second permission gives the app full control of your Mac and
+access to your data, so only allow it if you trust this build.
