@@ -12,7 +12,7 @@ brew tap yonote-org/tap
 |---|---|
 | [`adb-fs-tc-plugin`](Casks/adb-fs-tc-plugin.rb) | [ADB filesystem (WFX) plugin](https://github.com/yonote-org/adb-fs-tc-plugin) for Double Commander on macOS — registers itself in Double Commander automatically |
 | [`intuos4-companion`](Casks/intuos4-companion.rb) | [Intuos4 Companion](https://github.com/yonote-org/Intuos4Companion): OpenTabletDriver plugin for the Wacom Intuos4 Wireless (PTK-540WL) on macOS, with Bluetooth, button displays and wheel modes |
-| [`opentabletdriver-patched`](Casks/opentabletdriver-patched.rb) | [Unofficial build of OpenTabletDriver](https://github.com/nyouna/OpenTabletDriver/releases/tag/v0.6.8.1.1) 0.6.8.1 for macOS that can also use the F13 to F19 keys in bindings, needed by Intuos4 Companion to rotate the canvas in Photoshop |
+| [`opentabletdriver-patched`](Casks/opentabletdriver-patched.rb) | [Unofficial build of OpenTabletDriver](https://github.com/nyouna/OpenTabletDriver/releases/tag/v0.6.8.1.2) 0.6.8.1 for macOS that can also use the F13 to F19 keys in bindings, needed by Intuos4 Companion to rotate the canvas in Photoshop, and lets the pen reveal a hidden Dock |
 
 ## zsh-addons
 
@@ -96,10 +96,14 @@ version: save your settings first, those that are only applied are lost.
 brew install --cask yonote-org/tap/opentabletdriver-patched
 ```
 
-[OpenTabletDriver](https://opentabletdriver.net/) 0.6.8.1 with one change: the
-F13 to F19 keys can be used in bindings on macOS, where the official version ends
-at F12. The change was [proposed to OpenTabletDriver](https://github.com/OpenTabletDriver/OpenTabletDriver/pull/5416),
-and this cask will be removed once an official release contains it.
+[OpenTabletDriver](https://opentabletdriver.net/) 0.6.8.1 with two changes for macOS:
+
+- The F13 to F19 keys can be used in bindings, where the official version ends at
+  F12 ([proposed to OpenTabletDriver](https://github.com/OpenTabletDriver/OpenTabletDriver/pull/5416)).
+- The pen reveals a hidden Dock, as the cursor stays on the nearest display
+  ([proposed to OpenTabletDriver](https://github.com/OpenTabletDriver/OpenTabletDriver/pull/5418)).
+
+This cask will be removed once an official release contains both.
 
 It replaces the official app, so quit and uninstall that one first (with
 `brew uninstall --cask opentabletdriver` if it was installed by Homebrew, or by

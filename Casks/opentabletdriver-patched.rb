@@ -1,13 +1,13 @@
 cask "opentabletdriver-patched" do
   arch arm: "arm64", intel: "x64"
 
-  version "0.6.8.1.1"
-  sha256 arm:   "fb09b955d0150345feea2f10a59f2d31d99c7d3a472ab8d14749ace478b3afeb",
-         intel: "b0e145ce70f91ed299981839a81b46b94fdd524dc54eaeee82bd65cd6817dd87"
+  version "0.6.8.1.2"
+  sha256 arm:   "5230b20ae130cb1e4d85e909a7fb27489aa9801b118e7f1254679120a6fa496c",
+         intel: "a433737f730c7dda17946056a6069d0f9ce4d79c2e943119222ac5d3ec295ad4"
 
   url "https://github.com/nyouna/OpenTabletDriver/releases/download/v#{version}/OpenTabletDriver-#{version}_osx-#{arch}.tar.gz"
   name "OpenTabletDriver (patched)"
-  desc "Graphics tablet driver, unofficial build with the F13 to F19 keys"
+  desc "Graphics tablet driver, unofficial build with fixes for macOS"
   homepage "https://github.com/nyouna/OpenTabletDriver/"
 
   livecheck do
@@ -30,9 +30,10 @@ cask "opentabletdriver-patched" do
   ]
 
   caveats <<~EOS
-    This is an unofficial build of OpenTabletDriver 0.6.8.1. It only adds the
-    F13 to F19 keys to bindings, which the official version lacks on macOS:
+    This is an unofficial build of OpenTabletDriver 0.6.8.1. It adds the
+    F13 to F19 keys to bindings, and lets the pen reveal a hidden Dock:
       https://github.com/OpenTabletDriver/OpenTabletDriver/pull/5416
+      https://github.com/OpenTabletDriver/OpenTabletDriver/pull/5418
 
     It is not notarized by Apple, so macOS blocks its first launch.
     Open it once, then allow it in:
