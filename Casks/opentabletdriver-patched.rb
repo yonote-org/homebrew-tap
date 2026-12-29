@@ -7,7 +7,7 @@ cask "opentabletdriver-patched" do
 
   url "https://github.com/nyouna/OpenTabletDriver/releases/download/v#{version}/OpenTabletDriver-#{version}_osx-#{arch}.tar.gz"
   name "OpenTabletDriver (patched)"
-  desc "Graphics tablet driver, unofficial build with fixes for macOS"
+  desc "Graphics tablet driver, unofficial build with extra keys and a Dock fix"
   homepage "https://github.com/nyouna/OpenTabletDriver/"
 
   livecheck do
