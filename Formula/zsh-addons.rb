@@ -2,8 +2,8 @@ class ZshAddons < Formula
   desc "Modular zsh addons: git-aware prompt, history search, Homebrew helpers"
   homepage "https://github.com/yonote-org/.zsh"
   url "https://github.com/yonote-org/.zsh.git",
-      tag:      "v1.3.2",
-      revision: "ee34f13cd2beb4ae7b5a66f457e63a988e2f4de4"
+      tag:      "v1.3.3",
+      revision: "6497b4cb2a7f20fa3046145ada5abc14f5b69666"
   license "MIT"
   head "https://github.com/yonote-org/.zsh.git", branch: "main"
 
